@@ -1,8 +1,8 @@
 /* Henter alltid nyeste versjon når det er nett, og bruker lagret kopi når det ikke er det */
 /* Bump LAGER-navnet (f.eks. til 'dragen-3') hver gang FILER-listen endres, så nettleseren
    forhåndslagrer alle filene på nytt i stedet for å stole på en eldre, delvis liste. */
-const LAGER = 'dragen-2';
-const FILER = ['./', 'laerer.html', 'stil.css', 'qrcode-generator.js', 'spill.js', 'jsQR.js', 'manifest.webmanifest', 'ikon-180.png', 'ikon-192.png', 'ikon-512.png'];
+const LAGER = 'dragen-3';
+const FILER = ['./', 'laerer.html', 'stil.css', 'qrcode-generator.js', 'oppgaver.js', 'spill.js', 'jsQR.js', 'manifest.webmanifest', 'ikon-180.png', 'ikon-192.png', 'ikon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(LAGER).then(c => c.addAll(FILER)).then(() => self.skipWaiting()));
 });
