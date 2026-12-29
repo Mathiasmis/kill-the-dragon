@@ -85,6 +85,22 @@ button.stor{font:400 clamp(24px,3vw,36px)/1 Bangers,Impact,sans-serif;letter-spa
 #vert-join-txt{max-width:420px;text-align:left}
 #vert-join-txt p{margin:4px 0 0}
 #vert-qr{background:#fff;border:6px solid var(--ink);border-radius:14px;box-shadow:5px 6px 0 var(--ink);padding:4px;width:100%;max-width:min(160px,24vh);flex:none}#vert-qr svg{display:block;width:100%;height:auto}
+
+/* Felles kamp på lærerens tavle: rammet inn som 16:9 (vanlig projektor-/TV-format) i stedet
+   for å strekke seg etter nettleservinduets tilfeldige form, med mørke kanter (brevkasse-
+   stolper) der vinduet ikke selv er 16:9. Gjelder kun mens man faktisk er vert (document.body
+   .dataset.vert settes/fjernes i felles.js) – påvirker ikke elev- eller solo-visningen. */
+body[data-vert]{display:grid;place-items:center;background:var(--ink)}
+body[data-vert] #app{position:relative;width:min(100vw,calc(100vh * 16 / 9));height:min(100vh,calc(100vw * 9 / 16));min-height:0}
+/* Mens man venter på at noen blir med: dragescenen får hele rammen, og QR/kode-boksen flyter
+   som et lite kort i hjørnet i stedet for å ta en hel, bred linje nederst. */
+[data-vert=join][data-s=kamp] #app{grid-template-rows:1fr}
+[data-vert=join] #panel{position:absolute;inset:auto 16px 16px auto;width:auto;min-height:0;padding:10px 14px;border:4px solid var(--ink);border-radius:16px;box-shadow:5px 6px 0 var(--ink);gap:6px;z-index:5}
+[data-vert=join] #vert-join{flex-direction:column;gap:4px}
+[data-vert=join] #vert-join-txt{max-width:200px;text-align:center}
+[data-vert=join] #vert-join-txt p{font-size:13px;line-height:1.25}
+[data-vert=join] #panel .kat{margin-top:0}
+[data-vert=join] #vert-avslutt{font-size:13px;padding:4px 10px}
 #deltekst{display:grid;gap:16px}#deltekst h2{font-size:clamp(36px,5vw,58px)}
 #deltekst input{width:100%;min-height:44px;border:3px solid var(--ink);border-radius:8px;background:#fff;padding:4px 10px;font-size:16px}
 #deltekst label{display:grid;gap:4px}

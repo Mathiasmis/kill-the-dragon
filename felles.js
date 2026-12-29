@@ -42,7 +42,7 @@ const startFelles=()=>{
  if(!Object.keys(K).some(k=>c.k[k].on)){$('feilm').textContent='Velg minst én kategori.';return}
  vertKode=nyKode();vertRef=romRef(vertKode);vertSisteHp=null;
  KTD.setSt({hp:c.hp,max:c.hp,ok:0,feil:0,best:0,siste:0,per:{}});
- KTD.skjerm('kamp');$('panel').innerHTML='<p>Oppretter felles kamp …</p>';
+ KTD.skjerm('kamp');document.body.dataset.vert='join';$('panel').innerHTML='<p>Oppretter felles kamp …</p>';
  vertRef.set({cfg:romCfgFra(c),max:c.hp,hp:c.hp,ok:0,feil:0,fase:'kamp'})
   .then(()=>vertRef.on('value',snap=>vertOppdater(snap.val())))
   .catch(()=>{$('panel').innerHTML='<p>Fikk ikke kontakt med Firebase. Sjekk nettet og at Firebase-prosjektet er satt opp riktig.</p>'});
@@ -71,6 +71,7 @@ const vertOppdater=rom=>{
 const tegnVertPanel=rom=>{
  const st=KTD.st,P=$('panel');
  if(rom.fase==='ferdig'){
+  document.body.dataset.vert='ferdig';
   P.innerHTML=`<h2>Dragen er beseiret!</h2><p>Klassen klarte ${st.ok} riktige svar sammen (${st.feil} feil underveis).</p><button class="stor" id="vny">Ny felles kamp</button>`;
   KTD.knapp('vny',()=>{stoppFelles();startFelles()});
   return;
@@ -86,7 +87,7 @@ const tegnVertPanel=rom=>{
     grunn til å gjenta tallene her nede også, det ga bare bortkastet høyde i panelet. */
 };
 
-const stoppFelles=()=>{if(vertRef)vertRef.off();vertRef=null;vertKode=null;vertSisteHp=null;KTD.skjerm('start')};
+const stoppFelles=()=>{if(vertRef)vertRef.off();vertRef=null;vertKode=null;vertSisteHp=null;delete document.body.dataset.vert;KTD.skjerm('start')};
 
 /* ---------- Elev (spiller med egen enhet) ---------- */
 let elevKode=null,elevRef=null,elevCfg=null,elevSpm=null;
