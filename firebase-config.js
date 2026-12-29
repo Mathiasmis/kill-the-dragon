@@ -8,10 +8,11 @@
  * fungerer akkurat som før.
  */
 const FIREBASE_CONFIG = {
-  apiKey: "DIN-API-NOKKEL",
-  authDomain: "DITT-PROSJEKT.firebaseapp.com",
-  databaseURL: "https://DITT-PROSJEKT-default-rtdb.europe-west1.firebasedatabase.app",
-  projectId: "DITT-PROSJEKT",
-  storageBucket: "DITT-PROSJEKT.appspot.com",
-  appId: "DIN-APP-ID"
+  apiKey: "AIzaSyBBht_RejM_TncLkD8IwfDUo8fOhnMxgdQ",
+  authDomain: "kill-the-dragon-bf08e.firebaseapp.com",
+  databaseURL: "https://kill-the-dragon-bf08e-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "kill-the-dragon-bf08e",
+  storageBucket: "kill-the-dragon-bf08e.firebasestorage.app",
+  messagingSenderId: "561614746525",
+  appId: "1:561614746525:web:0c5892d74846bcc05c7574"
 };
