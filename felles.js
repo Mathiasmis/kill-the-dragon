@@ -77,12 +77,13 @@ const tegnVertPanel=rom=>{
  }
  if(!$('vert-qr')){
   const lenke=KTD.adr.split('#')[0]+'#f1-'+vertKode;
-  P.innerHTML=`<div class="b kat">Bli med!</div><p>Skann QR-koden, eller gå til <b>${KTD.adr.split('#')[0].replace(/^https?:\/\//,'')}</b> og skriv inn koden <b>${vertKode}</b>.</p><div id="vert-qr"></div><p id="vert-stats"></p><button id="vert-avslutt">Avslutt felles kamp</button>`;
+  P.innerHTML=`<div id="vert-join"><div id="vert-qr"></div><div id="vert-join-txt"><div class="b kat">Bli med!</div><p>Skann QR-koden, eller gå til <b>${KTD.adr.split('#')[0].replace(/^https?:\/\//,'')}</b> og skriv inn koden <b>${vertKode}</b>.</p></div></div><button id="vert-avslutt">Avslutt felles kamp</button>`;
   const q=qrcode(0,'M');q.addData(lenke);q.make();$('vert-qr').innerHTML=q.createSvgTag({cellSize:5,margin:12,scalable:true});
   $('vert-qr').firstChild.setAttribute('role','img');$('vert-qr').firstChild.setAttribute('aria-label','QR-kode elevene skanner for å bli med');
   $('vert-avslutt').onclick=stoppFelles;
  }
- $('vert-stats').textContent=`Riktige svar: ${st.ok} · Feil: ${st.feil}`;
+ /* Riktige/feil vises allerede i den vanlige HUD-linjen øverst (KTD.hud() over) – ingen
+    grunn til å gjenta tallene her nede også, det ga bare bortkastet høyde i panelet. */
 };
 
 const stoppFelles=()=>{if(vertRef)vertRef.off();vertRef=null;vertKode=null;vertSisteHp=null;KTD.skjerm('start')};
