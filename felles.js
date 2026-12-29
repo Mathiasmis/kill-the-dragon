@@ -34,7 +34,7 @@ const romCfgFra=c=>({k:JSON.parse(JSON.stringify(c.k)),retry:!!c.retry,simp:!!c.
 const ingenFirebase=()=>{const P=$('panel');if(P)P.innerHTML='<p>Felles kamp krever at læreren setter opp et gratis Firebase-prosjekt først. Se oppsettsinstruksjonene som fulgte med spillet.</p>'};
 
 /* ---------- Vert (lærerens tavle) ---------- */
-let vertKode=null,vertRef=null,vertSisteHp=null;
+let vertKode=null,vertRef=null,vertSisteHp=null,vertPoll=null;
 
 const startFelles=()=>{
  if(!OPPSATT)return ingenFirebase();
@@ -44,7 +44,15 @@ const startFelles=()=>{
  KTD.setSt({hp:c.hp,max:c.hp,ok:0,feil:0,best:0,siste:0,per:{}});
  KTD.skjerm('kamp');document.body.dataset.vert='join';$('panel').innerHTML='<p>Oppretter felles kamp …</p>';
  vertRef.set({cfg:romCfgFra(c),max:c.hp,hp:c.hp,ok:0,feil:0,fase:'kamp'})
-  .then(()=>vertRef.on('value',snap=>vertOppdater(snap.val())))
+  .then(()=>{
+   vertRef.on('value',snap=>vertOppdater(snap.val()));
+   /* Sikkerhetsnett: skulle den vanlige sanntidslytteren over noen gang slutte å oppdatere
+      seg (f.eks. etter en kortvarig nettverks-hikke på klasseromswifien), henter dette inn
+      og retter opp riktig tilstand i løpet av noen sekunder – tavla skal aldri kunne bli
+      stående fast for alltid på et gammelt bilde. Harmløst å kalle vertOppdater på nytt med
+      samme data den allerede har vist. */
+   vertPoll=setInterval(()=>{if(vertRef)vertRef.once('value').then(snap=>vertOppdater(snap.val())).catch(()=>{})},5000);
+  })
   .catch(()=>{$('panel').innerHTML='<p>Fikk ikke kontakt med Firebase. Sjekk nettet og at Firebase-prosjektet er satt opp riktig.</p>'});
 };
 
@@ -53,19 +61,28 @@ const vertOppdater=rom=>{
  const st=KTD.st;
  st.hp=rom.hp;st.max=rom.max;st.ok=rom.ok;st.feil=rom.feil;
  KTD.hud();
- if(vertSisteHp!==null&&rom.hp<vertSisteHp){
-  const skade=vertSisteHp-rom.hp;
-  st.siste=skade;st.best=Math.max(st.best,skade);
-  KTD.dragen('treff');
-  KTD.pang(skade>=20?'Kritisk treff!':skade<8?V(['Dask!','Klask!']):skade<15?V(['Bang!','Smekk!']):V(['Kaboom!','Krasj!']),`−${skade} liv`);
-  KTD.pip(160,.4,'sawtooth',0,40,.18);
-  setTimeout(()=>KTD.dragen(),550);
- }else if(vertSisteHp!==null&&rom.hp>vertSisteHp){
-  KTD.dragen('ild');setTimeout(()=>KTD.dragen(),1100);KTD.pip(300,.7,'sawtooth',0,60,.12);
- }
+ /* forrigeHp/altVarSeierFor fanges opp FØR vi skriver over dem, slik at den egentlige
+    tilstanden (vertSisteHp, st.fase, og – viktigst – selve panelet under) alltid blir
+    riktig oppdatert med én gang, uansett hva som skjer i animasjons-/lydkoden lenger ned.
+    Den koden er bare pynt (treff-animasjon, smell-lyd, seiersfanfare); skulle noe uventet
+    der kaste en feil, skal det aldri kunne la tavla fryse fast på et gammelt bilde. */
+ const forrigeHp=vertSisteHp,altVarSeierFor=st.fase==='seier';
  vertSisteHp=rom.hp;
- if(rom.fase==='ferdig'&&st.fase!=='seier'){st.fase='seier';[523,659,784,1047].forEach((f,i)=>KTD.pip(f,.25,'square',.4+i*.16));setTimeout(()=>KTD.dragen(),500)}
+ if(rom.fase==='ferdig')st.fase='seier';
  tegnVertPanel(rom);
+ try{
+  if(forrigeHp!==null&&rom.hp<forrigeHp){
+   const skade=forrigeHp-rom.hp;
+   st.siste=skade;st.best=Math.max(st.best,skade);
+   KTD.dragen('treff');
+   KTD.pang(skade>=20?'Kritisk treff!':skade<8?V(['Dask!','Klask!']):skade<15?V(['Bang!','Smekk!']):V(['Kaboom!','Krasj!']),`−${skade} liv`);
+   KTD.pip(160,.4,'sawtooth',0,40,.18);
+   setTimeout(()=>{try{KTD.dragen()}catch(e){}},550);
+  }else if(forrigeHp!==null&&rom.hp>forrigeHp){
+   KTD.dragen('ild');setTimeout(()=>{try{KTD.dragen()}catch(e){}},1100);KTD.pip(300,.7,'sawtooth',0,60,.12);
+  }
+  if(rom.fase==='ferdig'&&!altVarSeierFor){[523,659,784,1047].forEach((f,i)=>KTD.pip(f,.25,'square',.4+i*.16));setTimeout(()=>{try{KTD.dragen()}catch(e){}},500)}
+ }catch(e){/* se kommentaren over - tilstanden er allerede korrekt uansett */}
 };
 
 const tegnVertPanel=rom=>{
@@ -87,10 +104,10 @@ const tegnVertPanel=rom=>{
     grunn til å gjenta tallene her nede også, det ga bare bortkastet høyde i panelet. */
 };
 
-const stoppFelles=()=>{if(vertRef)vertRef.off();vertRef=null;vertKode=null;vertSisteHp=null;delete document.body.dataset.vert;KTD.skjerm('start')};
+const stoppFelles=()=>{if(vertRef)vertRef.off();vertRef=null;vertKode=null;vertSisteHp=null;if(vertPoll)clearInterval(vertPoll);vertPoll=null;delete document.body.dataset.vert;KTD.skjerm('start')};
 
 /* ---------- Elev (spiller med egen enhet) ---------- */
-let elevKode=null,elevRef=null,elevCfg=null,elevSpm=null,elevFeil=0;
+let elevKode=null,elevRef=null,elevCfg=null,elevSpm=null,elevFeil=0,elevPoll=null;
 
 const bliMed=h=>{
  const m=/^f1-([A-Z0-9]{4})$/.exec(h);
@@ -107,6 +124,10 @@ const bliMed=h=>{
   KTD.skjerm('kamp');
   if(rom.fase==='ferdig')tegnElevFerdig();else nyttSporsmaalElev();
   elevRef.on('value',snap=>tegnElevHp(snap.val()));
+  /* Samme sikkerhetsnett som på lærerens tavle (se startFelles): skulle den vanlige
+     sanntidslytteren over noen gang slutte å oppdatere seg, henter dette inn og retter opp
+     riktig tilstand i løpet av noen sekunder i stedet for at eleven blir sittende fast. */
+  elevPoll=setInterval(()=>{if(elevRef)elevRef.once('value').then(snap=>tegnElevHp(snap.val())).catch(()=>{})},5000);
  }).catch(()=>{$('elevfeil').hidden=false;$('elevfeil').textContent='Fikk ikke kontakt med Firebase. Sjekk nettet og prøv igjen.'});
 };
 
@@ -120,10 +141,18 @@ const tegnElevHp=rom=>{
 
 const tegnElevFerdig=()=>{
  if(elevRef){elevRef.off();elevRef=null}
+ if(elevPoll){clearInterval(elevPoll);elevPoll=null}
  $('panel').innerHTML='<h2>Dragen er beseiret!</h2><p>Bra jobbet av hele klassen!</p>';
 };
 
 const nyttSporsmaalElev=()=>{
+ /* Denne kalles bl.a. fra en setTimeout 1,1 sek etter et riktig svar (se elevSvar). Er kampen
+    avgjort av NOEN ANDRE i løpet av de 1,1 sekundene, har tegnElevFerdig() allerede tegnet om
+    hele #panel til seiersskjermen og satt elevRef=null – uten denne sjekken ville denne
+    forsinkede kallet likevel tegne et helt nytt regnestykke OVER seiersskjermen et par
+    sekunder senere, og eleven ville sitte igjen med et dødt skjema (ethvert forsøk på å svare
+    ville da feile, siden elevRef ikke lenger finnes). */
+ if(!elevRef)return;
  const a=Object.keys(K).filter(k=>elevCfg.k[k].on);
  elevSpm=nytt(elevCfg,V(a),elevSpm&&noekkel(elevSpm));
  elevFeil=0;
@@ -160,6 +189,13 @@ const elevSvar=e=>{
  }).then(res=>{
   const rom=res.committed?res.snapshot.val():null;
   if(!rom||rom.fase==='ferdig')return tegnElevFerdig();
+  /* En annen elev kan ha avgjort kampen (via sin egen transaksjon) i tiden mellom at VI
+     sendte svaret vårt og at denne .then()-koden faktisk kjører – tegnElevFerdig() har da
+     allerede tegnet om hele #panel (og satt elevRef=null) via den vanlige elevRef.on('value')
+     -lytteren, lenge før vi kommer hit. Uten denne sjekken ville koden under prøve å skrive
+     til $('svar')/$('meld') som ikke lenger finnes, kaste en feil, og la DENNE eleven sitte
+     fast midt i en handling som aldri fullfører seg selv visuelt. */
+  if(!elevRef)return;
   if(riktig){
    /* Vis "Riktig! ..." en liten stund før neste stykke – ellers skrives meldingen over av
       det nye spørsmålet i samme håndtering, og eleven rekker aldri å se den. */
