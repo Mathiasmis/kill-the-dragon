@@ -51,7 +51,7 @@ const startFelles=()=>{
       og retter opp riktig tilstand i løpet av noen sekunder – tavla skal aldri kunne bli
       stående fast for alltid på et gammelt bilde. Harmløst å kalle vertOppdater på nytt med
       samme data den allerede har vist. */
-   vertPoll=setInterval(()=>{if(vertRef)vertRef.once('value').then(snap=>vertOppdater(snap.val())).catch(()=>{})},5000);
+   vertPoll=setInterval(()=>{if(vertRef)vertRef.once('value').then(snap=>vertOppdater(snap.val())).catch(()=>{})},2000);
   })
   .catch(()=>{$('panel').innerHTML='<p>Fikk ikke kontakt med Firebase. Sjekk nettet og at Firebase-prosjektet er satt opp riktig.</p>'});
 };
@@ -127,7 +127,7 @@ const bliMed=h=>{
   /* Samme sikkerhetsnett som på lærerens tavle (se startFelles): skulle den vanlige
      sanntidslytteren over noen gang slutte å oppdatere seg, henter dette inn og retter opp
      riktig tilstand i løpet av noen sekunder i stedet for at eleven blir sittende fast. */
-  elevPoll=setInterval(()=>{if(elevRef)elevRef.once('value').then(snap=>tegnElevHp(snap.val())).catch(()=>{})},5000);
+  elevPoll=setInterval(()=>{if(elevRef)elevRef.once('value').then(snap=>tegnElevHp(snap.val())).catch(()=>{})},2000);
  }).catch(()=>{$('elevfeil').hidden=false;$('elevfeil').textContent='Fikk ikke kontakt med Firebase. Sjekk nettet og prøv igjen.'});
 };
 
@@ -139,10 +139,19 @@ const tegnElevHp=rom=>{
  if(rom.fase==='ferdig')tegnElevFerdig();
 };
 
+let elevFerdigVist=false;
 const tegnElevFerdig=()=>{
  if(elevRef){elevRef.off();elevRef=null}
  if(elevPoll){clearInterval(elevPoll);elevPoll=null}
  $('panel').innerHTML='<h2>Dragen er beseiret!</h2><p>Bra jobbet av hele klassen!</p>';
+ /* Laster siden helt på nytt et par sekunder etter at eleven har fått lest meldingen over.
+    Dette er den mest robuste måten å garantere at ALLE elev-enheter ender opp med nøyaktig
+    samme, korrekte skjermbilde: en frisk sideinnlasting starter med blanke ark og henter
+    tilstanden direkte fra Firebase på nytt (akkurat som når eleven først ble med) – helt
+    uavhengig av om noe uventet skulle ha gått galt tidligere i den enkelte elevens økt. */
+ if(elevFerdigVist)return;
+ elevFerdigVist=true;
+ setTimeout(()=>location.reload(),2500);
 };
 
 const nyttSporsmaalElev=()=>{
@@ -209,6 +218,17 @@ const elevSvar=e=>{
   }
  }).catch(()=>{$('svar').disabled=false;if(knapp)knapp.disabled=false;M('Fikk ikke kontakt med Firebase. Sjekk nettet og prøv igjen.')});
 };
+
+/* Mobiler strupar ofte både den vanlige sanntidslytteren OG setInterval-sikkerhetsnettet når
+   skjermen låses eller eleven bytter til en annen app – en vanlig årsak til at en elev-enhet
+   kan bli hengende midt i en felles kamp uten at noe i koden over egentlig er «i stykker».
+   Så snart fanen blir synlig/aktiv igjen (skjermen låses opp, eleven kommer tilbake), henter
+   dette straks inn riktig tilstand på nytt i stedet for å vente på neste tidsavbrudd. */
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)return;
+ if(vertRef)vertRef.once('value').then(snap=>vertOppdater(snap.val())).catch(()=>{});
+ if(elevRef)elevRef.once('value').then(snap=>tegnElevHp(snap.val())).catch(()=>{});
+});
 
 if($('startFelles'))$('startFelles').onclick=startFelles;
 window.Felles={bliMed,startFelles,get spm(){return elevSpm},get vertKode(){return vertKode}}; // spm/vertKode er kun til automatisk testing
