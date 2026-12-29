@@ -121,8 +121,9 @@ const hash=()=>location.hash.slice(1);
 addEventListener('hashchange',()=>{if(/^k\d/.test(hash()))MODUS==='elev'?aapneElev(hash()):visElev(hash())});
 /* Elevsiden: husker siste kode på iPaden, og kan skanne en ny uten å forlate appen */
 const EF=$('elevfeil').textContent;
-const aapneElev=h=>{const ok=h&&les(h);if(ok)try{localStorage.setItem('ktd-kode',h)}catch(e){}visElev(h||'ingen');$('eskann').hidden=false;$('eskann').textContent=ok?'Skann ny QR-kode':'Skann QR-kode';$('elevfeil').textContent=h?EF:'Hei! Skann QR-koden læreren viser, så er du klar til kamp.'};
-const finnKode=t=>{const m=/#(k\d-[\w-]+)/.exec(t)||/^(k\d-[\w-]+)$/.exec(t.trim());return m&&les(m[1])?m[1]:null};
+const aapneElev=h=>{if(/^f\d/.test(h))return window.Felles&&window.Felles.bliMed(h);const ok=h&&les(h);if(ok)try{localStorage.setItem('ktd-kode',h)}catch(e){}visElev(h||'ingen');$('eskann').hidden=false;$('eskann').textContent=ok?'Skann ny QR-kode':'Skann QR-kode';$('elevfeil').textContent=h?EF:'Hei! Skann QR-koden læreren viser, så er du klar til kamp.'};
+/* k\d = solo-lenke (sjekkes med les()), f\d = felles-kamp-kode (sjekkes av felles.js selv) */
+const finnKode=t=>{const m=/#([kf]\d-[\w-]+)/.exec(t)||/^([kf]\d-[\w-]+)$/.exec(t.trim());if(!m)return null;return/^f\d/.test(m[1])?m[1]:les(m[1])?m[1]:null};
 let strom=null,skanner=false;
 const lukkSkann=()=>{skanner=false;if(strom)strom.getTracks().forEach(t=>t.stop());strom=null;$('film').srcObject=null;$('skann').hidden=true};
 const brukKode=k=>{lukkSkann();history.replaceState(null,'','#'+k);aapneElev(k)};
@@ -134,6 +135,12 @@ const startSkann=async()=>{$('skann').hidden=false;$('limt').value='';$('skannme
 $('eskann').onclick=startSkann;$('skannlukk').onclick=lukkSkann;
 $('limt').oninput=e=>{const k=finnKode(e.target.value);if(k)brukKode(k);else if(e.target.value.length>12)$('skannmeld').textContent='Lenken virker ikke. Kopier hele lenken fra læreren.'};
 if(MODUS&&'serviceWorker'in navigator&&/^http/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* Liten bro til felles.js: deler noen av solo-spillets presentasjonsfunksjoner (dragen,
+   livsbaren, lyd, tallpanel) i stedet for at felles.js skal bygge opp alt dette på nytt.
+   cfg/st/adr gis som gettere, så felles.js alltid leser de ferskeste verdiene – og setSt
+   lar felles.js sette en helt ny kamp-tilstand (reassignment, ikke bare endring av felter). */
+window.KTD={get cfg(){return cfg},get st(){return st},setSt:s=>{st=s},get adr(){return adr},touch,
+ hud,dragen,pang,pip,si,vis1,taster,skjerm,knapp,klem};
 const boot=d=>{if(MODUS==='elev'){let k=hash();if(!k)try{k=localStorage.getItem('ktd-kode')||''}catch(e){}return aapneElev(k)}if(/^k\d/.test(hash()))return visElev(hash());if(d&&d.cfg){cfg=flytt(d.cfg);st=d.st}if(d&&d.s==='kamp'&&st)vis2();else tegnOpp()};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>test?{cfg:test.cfg,st:test.st,s:'start'}:{cfg,st,s:document.body.dataset.s});
 hot?.ready?hot.ready(boot):boot(hot?.data);

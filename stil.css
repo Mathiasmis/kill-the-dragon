@@ -81,6 +81,7 @@ button.stor{font:400 clamp(24px,3vw,36px)/1 Bangers,Impact,sans-serif;letter-spa
 #del{position:fixed;inset:0;z-index:20;background:radial-gradient(circle,#fff6 1.8px,transparent 2.2px) 0 0/13px 13px,var(--sky);overflow:auto;padding:20px max(16px,4vw)}
 #delinn{min-height:100%;max-width:1120px;margin:auto;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
 #qr{background:#fff;border:6px solid var(--ink);border-radius:18px;box-shadow:7px 9px 0 var(--ink);padding:4px;width:100%;max-width:min(560px,80vh);justify-self:center}#qr svg{display:block;width:100%;height:auto}
+#vert-qr{background:#fff;border:6px solid var(--ink);border-radius:18px;box-shadow:7px 9px 0 var(--ink);padding:4px;width:100%;max-width:min(360px,50vh);margin:12px auto}#vert-qr svg{display:block;width:100%;height:auto}
 #deltekst{display:grid;gap:16px}#deltekst h2{font-size:clamp(36px,5vw,58px)}
 #deltekst input{width:100%;min-height:44px;border:3px solid var(--ink);border-radius:8px;background:#fff;padding:4px 10px;font-size:16px}
 #deltekst label{display:grid;gap:4px}

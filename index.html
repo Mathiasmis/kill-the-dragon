@@ -156,7 +156,7 @@ select,input[type=number]{width:100%;min-height:44px;border:3px solid var(--ink)
 <label class="sjekk" for="retry"><input type="checkbox" id="retry">Klassen får prøve igjen etter feil svar</label>
 <label class="sjekk" for="simp"><input type="checkbox" id="simp">Brøksvar må være helt forkortet</label></div>
 <p id="feilm" role="alert"></p>
-<div class="rad" style="justify-content:start"><button class="stor" id="start">Start kampen</button><button class="stor" id="delknapp" style="background:var(--sky);color:var(--ink)">Lag QR-kode til elevene</button><button id="fortsett" hidden>Fortsett kampen</button></div>
+<div class="rad" style="justify-content:start"><button class="stor" id="start">Start kampen</button><button class="stor" id="startFelles" style="background:var(--drage);color:#fff">Start felles kamp</button><button class="stor" id="delknapp" style="background:var(--sky);color:var(--ink)">Lag QR-kode til elevene</button><button id="fortsett" hidden>Fortsett kampen</button></div>
 </section>
 </div>
 <div id="skann" role="dialog" aria-modal="true" aria-label="Skann QR-kode" hidden><video id="film" playsinline muted></video><p id="skannmeld" role="status">Pek kameraet på lærerens QR-kode.</p><label for="limt">Eller lim inn lenken<input id="limt" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button id="skannlukk">Lukk</button></div>
@@ -169,8 +169,12 @@ select,input[type=number]{width:100%;min-height:44px;border:3px solid var(--ink)
 <details><summary>Spillet ligger på en annen nettadresse</summary><label for="adr">Adressen til spillet<input id="adr" type="url" inputmode="url"></label></details>
 <p id="delinfo"></p></div></div></div>
 
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
 <script src="qrcode-generator.js"></script>
 <script src="oppgaver.js"></script>
+<script src="felles.js"></script>
 <script src="spill.js"></script>
 </body>
 </html>

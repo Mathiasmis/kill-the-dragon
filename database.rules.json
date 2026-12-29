@@ -1,0 +1,29 @@
+{
+  "rules": {
+    "rom": {
+      "$romKode": {
+        ".read": true,
+        ".write": true,
+        ".validate": "newData.hasChildren(['cfg', 'max', 'hp', 'ok', 'feil', 'fase'])",
+        "cfg": {
+          ".validate": "newData.hasChild('k')"
+        },
+        "max": {
+          ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 9999"
+        },
+        "hp": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= newData.parent().child('max').val()"
+        },
+        "ok": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "feil": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "fase": {
+          ".validate": "newData.isString() && (newData.val() == 'kamp' || newData.val() == 'ferdig')"
+        }
+      }
+    }
+  }
+}
