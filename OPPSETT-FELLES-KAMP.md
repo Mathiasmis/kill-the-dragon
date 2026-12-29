@@ -22,7 +22,8 @@ bruker noen få kilobyte data per time.
 
 ## 2. Slå på Realtime Database
 
-1. I menyen til venstre: **Build → Realtime Database**.
+1. I menyen til venstre: **Databases & Storage → Realtime Database**. (Firebase har flyttet
+   denne ut av «Build»-menyen – står det «Build» i din konsoll i stedet, se der.)
 2. Klikk **Create Database**.
 3. Velg en region i nærheten (f.eks. `europe-west1` i Belgia for Norge).
 4. Velg **Start in locked mode** (vi limer inn våre egne regler i neste steg, så dette
