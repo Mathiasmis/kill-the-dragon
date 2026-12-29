@@ -21,7 +21,10 @@
           ".validate": "newData.isNumber() && newData.val() >= 0"
         },
         "fase": {
-          ".validate": "newData.isString() && (newData.val() == 'kamp' || newData.val() == 'ferdig')"
+          ".validate": "newData.isString() && (newData.val() == 'kamp' || newData.val() == 'ferdig') && (data.val() != 'ferdig' || newData.val() == 'ferdig')"
+        },
+        "start": {
+          ".validate": "newData.isNumber()"
         }
       }
     }

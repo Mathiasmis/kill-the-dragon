@@ -34,16 +34,16 @@ const romCfgFra=c=>({k:JSON.parse(JSON.stringify(c.k)),retry:!!c.retry,simp:!!c.
 const ingenFirebase=()=>{const P=$('panel');if(P)P.innerHTML='<p>Felles kamp krever at læreren setter opp et gratis Firebase-prosjekt først. Se oppsettsinstruksjonene som fulgte med spillet.</p>'};
 
 /* ---------- Vert (lærerens tavle) ---------- */
-let vertKode=null,vertRef=null,vertSisteHp=null,vertPoll=null;
+let vertKode=null,vertRef=null,vertSisteHp=null,vertPoll=null,vertFerdigVist=false;
 
 const startFelles=()=>{
  if(!OPPSATT)return ingenFirebase();
  const c=KTD.cfg;
  if(!Object.keys(K).some(k=>c.k[k].on)){$('feilm').textContent='Velg minst én kategori.';return}
- vertKode=nyKode();vertRef=romRef(vertKode);vertSisteHp=null;
+ vertKode=nyKode();vertRef=romRef(vertKode);vertSisteHp=null;vertFerdigVist=false;
  KTD.setSt({hp:c.hp,max:c.hp,ok:0,feil:0,best:0,siste:0,per:{}});
  KTD.skjerm('kamp');document.body.dataset.vert='join';$('panel').innerHTML='<p>Oppretter felles kamp …</p>';
- vertRef.set({cfg:romCfgFra(c),max:c.hp,hp:c.hp,ok:0,feil:0,fase:'kamp'})
+ vertRef.set({cfg:romCfgFra(c),max:c.hp,hp:c.hp,ok:0,feil:0,fase:'kamp',start:Date.now()})
   .then(()=>{
    vertRef.on('value',snap=>vertOppdater(snap.val()));
    /* Sikkerhetsnett: skulle den vanlige sanntidslytteren over noen gang slutte å oppdatere
@@ -58,6 +58,10 @@ const startFelles=()=>{
 
 const vertOppdater=rom=>{
  if(!rom)return;
+ /* Når dragen først er vist som beseiret på tavla, skal den ALDRI kunne gå tilbake til å vise
+    en pågående kamp igjen, uansett hva en senere oppdatering fra Firebase skulle si – en elev
+    sin enhet skal uansett ikke kunne la tavla «hente seieren tilbake» midt i en runde. */
+ if(vertFerdigVist)return;
  const st=KTD.st;
  st.hp=rom.hp;st.max=rom.max;st.ok=rom.ok;st.feil=rom.feil;
  KTD.hud();
@@ -88,6 +92,7 @@ const vertOppdater=rom=>{
 const tegnVertPanel=rom=>{
  const st=KTD.st,P=$('panel');
  if(rom.fase==='ferdig'){
+  vertFerdigVist=true;
   document.body.dataset.vert='ferdig';
   P.innerHTML=`<h2>Dragen er beseiret!</h2><p>Klassen klarte ${st.ok} riktige svar sammen (${st.feil} feil underveis).</p><button class="stor" id="vny">Ny felles kamp</button>`;
   KTD.knapp('vny',()=>{stoppFelles();startFelles()});
@@ -104,10 +109,10 @@ const tegnVertPanel=rom=>{
     grunn til å gjenta tallene her nede også, det ga bare bortkastet høyde i panelet. */
 };
 
-const stoppFelles=()=>{if(vertRef)vertRef.off();vertRef=null;vertKode=null;vertSisteHp=null;if(vertPoll)clearInterval(vertPoll);vertPoll=null;delete document.body.dataset.vert;KTD.skjerm('start')};
+const stoppFelles=()=>{if(vertRef)vertRef.off();vertRef=null;vertKode=null;vertSisteHp=null;vertFerdigVist=false;if(vertPoll)clearInterval(vertPoll);vertPoll=null;delete document.body.dataset.vert;KTD.skjerm('start')};
 
 /* ---------- Elev (spiller med egen enhet) ---------- */
-let elevKode=null,elevRef=null,elevCfg=null,elevSpm=null,elevFeil=0,elevPoll=null;
+let elevKode=null,elevRef=null,elevCfg=null,elevSpm=null,elevFeil=0,elevPoll=null,elevStart=null,elevFerdigVist=false;
 
 const bliMed=h=>{
  const m=/^f1-([A-Z0-9]{4})$/.exec(h);
@@ -119,10 +124,10 @@ const bliMed=h=>{
  elevRef.once('value').then(snap=>{
   const rom=snap.val();
   if(!rom){$('elevfeil').hidden=false;$('elevfeil').textContent='Fant ingen felles kamp med denne koden. Be læreren om å vise en ny QR-kode.';return}
-  elevCfg=rom.cfg;
+  elevCfg=rom.cfg;elevStart=rom.start||null;
   KTD.setSt({hp:rom.hp,max:rom.max,ok:rom.ok,feil:rom.feil,best:0,siste:0,per:{}});
   KTD.skjerm('kamp');
-  if(rom.fase==='ferdig')tegnElevFerdig();else nyttSporsmaalElev();
+  if(rom.fase==='ferdig')tegnElevFerdig(rom);else nyttSporsmaalElev();
   elevRef.on('value',snap=>tegnElevHp(snap.val()));
   /* Samme sikkerhetsnett som på lærerens tavle (se startFelles): skulle den vanlige
      sanntidslytteren over noen gang slutte å oppdatere seg, henter dette inn og retter opp
@@ -133,25 +138,43 @@ const bliMed=h=>{
 
 const tegnElevHp=rom=>{
  if(!rom)return;
+ /* Når seiers-popupen først er vist, skal INGENTING fra Firebase kunne endre skjermen mer -
+    verken hp-linjen øverst eller noe annet - se forklaringen ved vertFerdigVist (tavla har
+    samme beskyttelse). */
+ if(elevFerdigVist)return;
  const st=KTD.st;
  st.hp=rom.hp;st.max=rom.max;st.ok=rom.ok;st.feil=rom.feil;
  KTD.hud();
- if(rom.fase==='ferdig')tegnElevFerdig();
+ if(rom.fase==='ferdig')tegnElevFerdig(rom);
 };
 
-let elevFerdigVist=false;
-const tegnElevFerdig=()=>{
+const tegnElevFerdig=rom=>{
  if(elevRef){elevRef.off();elevRef=null}
  if(elevPoll){clearInterval(elevPoll);elevPoll=null}
- $('panel').innerHTML='<h2>Dragen er beseiret!</h2><p>Bra jobbet av hele klassen!</p>';
- /* Laster siden helt på nytt et par sekunder etter at eleven har fått lest meldingen over.
-    Dette er den mest robuste måten å garantere at ALLE elev-enheter ender opp med nøyaktig
-    samme, korrekte skjermbilde: en frisk sideinnlasting starter med blanke ark og henter
-    tilstanden direkte fra Firebase på nytt (akkurat som når eleven først ble med) – helt
-    uavhengig av om noe uventet skulle ha gått galt tidligere i den enkelte elevens økt. */
+ /* Vist én gang - og aldri fjernet eller tegnet om igjen etter dette, same hva en senere,
+    forsinket oppdatering fra Firebase skulle si. Regnestykket eleven holdt på med blir
+    stående urørt bak overlegget (se #felles-seier i stil.css) - det er bare ikke lenger
+    mulig å svare på det, siden kampen er over. */
  if(elevFerdigVist)return;
  elevFerdigVist=true;
- setTimeout(()=>location.reload(),2500);
+ const st=KTD.st;
+ /* elevSvar sitt eget .then() kaller hit direkte (uten å gå veien om tegnElevHp over) når
+    akkurat DENNE elevens svar var det dødelige - da har st.ok ellers ikke rukket å bli
+    oppdatert med det aller siste, friske tallet fra rom ennå. rom er alltid med når det
+    finnes (her og fra tegnElevHp over); bare bliMed sitt aller første, direkte kall ved en
+    elev som kommer til en allerede avsluttet kamp mangler det, og da er st allerede satt
+    riktig rett over av KTD.setSt(). */
+ if(rom){st.ok=rom.ok;st.feil=rom.feil}
+ const sek=elevStart?Math.max(0,Math.round((Date.now()-elevStart)/1000)):null;
+ const tid=sek===null?'':sek<60?`${sek} sek`:`${Math.floor(sek/60)} min ${sek%60} sek`;
+ const div=document.createElement('div');
+ div.id='felles-seier';
+ div.innerHTML=`<div class="kort"><h2>🐉 Dragen er beseiret!</h2><div class="stats">${tid?`<span>⏱️ ${tid}</span>`:''}<span>✅ ${st.ok} ${st.ok===1?'oppgave':'oppgaver'} løst sammen</span></div><button class="stor" id="felles-lukk">Lukk fane</button><p class="lukk">Du kan nå lukke denne fanen.</p></div>`;
+ document.body.appendChild(div);
+ /* window.close() virker bare i noen nettlesere/sammenhenger (en side kan vanligvis bare
+    lukke en fane den selv åpnet med skript) - derfor står «Du kan nå lukke denne fanen»
+    uansett, som den egentlige, pålitelige instruksjonen. */
+ $('felles-lukk').onclick=()=>{try{window.close()}catch(e){}};
 };
 
 const nyttSporsmaalElev=()=>{
@@ -197,7 +220,7 @@ const elevSvar=e=>{
   return{...rom,hp:Math.min(rom.max,rom.hp+elevCfg.heal),feil:rom.feil+1};
  }).then(res=>{
   const rom=res.committed?res.snapshot.val():null;
-  if(!rom||rom.fase==='ferdig')return tegnElevFerdig();
+  if(!rom||rom.fase==='ferdig')return tegnElevFerdig(rom);
   /* En annen elev kan ha avgjort kampen (via sin egen transaksjon) i tiden mellom at VI
      sendte svaret vårt og at denne .then()-koden faktisk kjører – tegnElevFerdig() har da
      allerede tegnet om hele #panel (og satt elevRef=null) via den vanlige elevRef.on('value')

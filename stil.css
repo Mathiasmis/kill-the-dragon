@@ -102,6 +102,17 @@ body[data-vert] #app{position:relative;width:min(100vw,calc(100vh * 16 / 9));hei
 [data-vert=join] #panel .kat{margin-top:0}
 [data-vert=join] #vert-avslutt{font-size:13px;padding:4px 10px}
 #deltekst{display:grid;gap:16px}#deltekst h2{font-size:clamp(36px,5vw,58px)}
+
+/* Seiers-popup (felles kamp, elev-siden): et overlegg som legger seg OVER det stykket eleven
+   holdt på med da dragen ble beseiret, i stedet for å bytte det ut – se felles.js sin
+   visSeierPopup(). Skjermen bak står urørt, men er ikke klikkbar mens overlegget vises. */
+#felles-seier{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#1b1230cc;padding:16px;animation:fsf .25s ease-out}
+@keyframes fsf{from{opacity:0}to{opacity:1}}
+#felles-seier .kort{background:var(--paper);color:var(--ink);border:6px solid var(--ink);border-radius:22px;box-shadow:8px 10px 0 var(--ink);padding:clamp(20px,4vw,40px);max-width:min(92vw,480px);text-align:center;display:grid;gap:10px;justify-items:center}
+#felles-seier h2{font-size:clamp(32px,5vw,52px);-webkit-text-stroke:.11em var(--ink);paint-order:stroke fill;color:var(--rod);margin:0}
+#felles-seier .stats{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#felles-seier .stats span{background:var(--sky);border:3px solid var(--ink);border-radius:8px;padding:4px 14px;font-size:15px}
+#felles-seier p.lukk{font-size:13px;margin:0}
 #deltekst input{width:100%;min-height:44px;border:3px solid var(--ink);border-radius:8px;background:#fff;padding:4px 10px;font-size:16px}
 #deltekst label{display:grid;gap:4px}
 @media(max-width:680px){#delinn{grid-template-columns:minmax(0,1fr);align-content:start}#deltekst{order:-1}#taster{gap:5px}#taster .liten{font-size:15px}}
