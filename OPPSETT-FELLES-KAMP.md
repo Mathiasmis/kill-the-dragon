@@ -49,11 +49,14 @@ for å teste endringer før du publiserer dem.
 
 ## 4. Hent konfigurasjonen og lim den inn i spillet
 
-1. Klikk tannhjulet øverst til venstre → **Project settings**.
-2. Scroll ned til **Your apps**, og klikk på web-ikonet (`</>`) for å registrere en ny app.
-3. Gi den et kallenavn (f.eks. «kill-the-dragon-web»). Du trenger ikke Firebase Hosting –
+1. Enklest: gå til **Project Overview** (prosjektets hjemmeside – klikk prosjektnavnet/
+   Firebase-logoen øverst til venstre), og klikk web-ikonet (`</>`) blant app-ikonene midt på
+   siden. (Alternativt: tannhjulet helt øverst i menyen til venstre, rett ved siden av
+   prosjektnavnet → **Project settings** → **Your apps** → web-ikonet. Samme sted, om du
+   trenger å finne konfigurasjonen igjen senere for en app du allerede har registrert.)
+2. Gi den et kallenavn (f.eks. «kill-the-dragon-web»). Du trenger ikke Firebase Hosting –
    hopp over det steget.
-4. Firebase viser nå en kodeblokk som starter med noe sånt som:
+3. Firebase viser nå en kodeblokk som starter med noe sånt som:
    ```js
    const firebaseConfig = {
      apiKey: "AIzaSy...",
@@ -64,7 +67,7 @@ for å teste endringer før du publiserer dem.
      appId: "1:123456789:web:abc123"
    };
    ```
-5. Åpne filen [`firebase-config.js`](./firebase-config.js) i dette repoet (på GitHub: klikk
+4. Åpne filen [`firebase-config.js`](./firebase-config.js) i dette repoet (på GitHub: klikk
    på filen → blyant-ikonet for å redigere), og erstatt alle de seks `"DITT-PROSJEKT..."`-
    verdiene med de ekte verdiene du nettopp kopierte. Lagre (committ) endringen.
 
