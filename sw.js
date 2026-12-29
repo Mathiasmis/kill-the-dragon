@@ -1,10 +1,14 @@
 /* Henter alltid nyeste versjon når det er nett, og bruker lagret kopi når det ikke er det */
-const LAGER = 'dragen-1';
-const FILER = ['./', 'laerer.html', 'jsQR.js', 'manifest.webmanifest', 'ikon-180.png', 'ikon-192.png', 'ikon-512.png'];
+/* Bump LAGER-navnet (f.eks. til 'dragen-3') hver gang FILER-listen endres, så nettleseren
+   forhåndslagrer alle filene på nytt i stedet for å stole på en eldre, delvis liste. */
+const LAGER = 'dragen-2';
+const FILER = ['./', 'laerer.html', 'stil.css', 'qrcode-generator.js', 'spill.js', 'jsQR.js', 'manifest.webmanifest', 'ikon-180.png', 'ikon-192.png', 'ikon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(LAGER).then(c => c.addAll(FILER)).then(() => self.skipWaiting()));
 });
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(navn => Promise.all(navn.filter(n => n !== LAGER).map(n => caches.delete(n)))).then(() => self.clients.claim()));
+});
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith((async () => {
