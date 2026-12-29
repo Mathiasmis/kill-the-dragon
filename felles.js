@@ -90,7 +90,7 @@ const tegnVertPanel=rom=>{
 const stoppFelles=()=>{if(vertRef)vertRef.off();vertRef=null;vertKode=null;vertSisteHp=null;delete document.body.dataset.vert;KTD.skjerm('start')};
 
 /* ---------- Elev (spiller med egen enhet) ---------- */
-let elevKode=null,elevRef=null,elevCfg=null,elevSpm=null;
+let elevKode=null,elevRef=null,elevCfg=null,elevSpm=null,elevFeil=0;
 
 const bliMed=h=>{
  const m=/^f1-([A-Z0-9]{4})$/.exec(h);
@@ -126,16 +126,20 @@ const tegnElevFerdig=()=>{
 const nyttSporsmaalElev=()=>{
  const a=Object.keys(K).filter(k=>elevCfg.k[k].on);
  elevSpm=nytt(elevCfg,V(a),elevSpm&&noekkel(elevSpm));
+ elevFeil=0;
  tegnElevPanel();
 };
 
 const tegnElevPanel=()=>{
  const q=elevSpm,m=K[q.k],P=$('panel');
  P.style.setProperty('--k',m.c);
- P.innerHTML=`<div class="b kat">${m.navn}</div>${q.tekst?`<p class="oppg">${q.tekst}</p>`:''}${q.tips?`<p>${q.tips}</p>`:''}<form id="skjema" autocomplete="off"><label class="b regn" for="svar">${q.html}${q.etter?'':'<span>=</span>'}</label>${q.etter?`<span class="b regn etter">${q.etter}</span>`:''}<input id="svar" maxlength="12" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="${KTD.touch?'none':'text'}" enterkeyhint="send" aria-describedby="meld"><button class="stor">Angrip!</button></form><p id="meld" role="status">${q.brok?'Skriv brøk slik: 3/4. Blandet tall slik: 1 1/2':''}</p>${KTD.touch?KTD.taster(q):''}`;
+ /* #elev-hopp («Hopp over») starter skjult og vises først etter 2 feil svar på dette
+    stykket (se elevSvar) – den som sitter fast skal ikke måtte stå fast for alltid. */
+ P.innerHTML=`<div class="b kat">${m.navn}</div>${q.tekst?`<p class="oppg">${q.tekst}</p>`:''}${q.tips?`<p>${q.tips}</p>`:''}<form id="skjema" autocomplete="off"><label class="b regn" for="svar">${q.html}${q.etter?'':'<span>=</span>'}</label>${q.etter?`<span class="b regn etter">${q.etter}</span>`:''}<input id="svar" maxlength="12" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="${KTD.touch?'none':'text'}" enterkeyhint="send" aria-describedby="meld"><button class="stor">Angrip!</button></form><p id="meld" role="status">${q.brok?'Skriv brøk slik: 3/4. Blandet tall slik: 1 1/2':''}</p>${KTD.touch?KTD.taster(q):''}<button id="elev-hopp" hidden>Hopp over</button>`;
  $('svar').value='';
  if($('taster')){$('taster').onpointerdown=e=>e.preventDefault();$('taster').onclick=e=>{const t=e.target.dataset.t,i=$('svar');if(!t)return;i.value=t==='C'?'':t==='⌫'?i.value.slice(0,-1):i.value+t;i.value=i.value.slice(0,12)}}
  $('skjema').onsubmit=elevSvar;
+ $('elev-hopp').onclick=nyttSporsmaalElev;
  $('svar').focus({preventScroll:true});
 };
 
@@ -162,7 +166,10 @@ const elevSvar=e=>{
    M(`Riktig! Du gjorde ${roll} skade.`);setTimeout(nyttSporsmaalElev,1100);
   }else{
    $('svar').disabled=false;if(knapp)knapp.disabled=false;
-   M('Ikke riktig. Prøv igjen!');$('svar').value='';$('svar').classList.remove('feil');void $('svar').offsetWidth;$('svar').classList.add('feil');$('svar').focus();
+   elevFeil++;
+   M(elevFeil>=2?'Ikke riktig. Prøv igjen, eller hopp over.':'Ikke riktig. Prøv igjen!');
+   $('svar').value='';$('svar').classList.remove('feil');void $('svar').offsetWidth;$('svar').classList.add('feil');$('svar').focus();
+   if(elevFeil>=2)$('elev-hopp').hidden=false;
   }
  }).catch(()=>{$('svar').disabled=false;if(knapp)knapp.disabled=false;M('Fikk ikke kontakt med Firebase. Sjekk nettet og prøv igjen.')});
 };
